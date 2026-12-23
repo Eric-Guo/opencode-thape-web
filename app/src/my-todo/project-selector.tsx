@@ -1,69 +1,92 @@
-import { MyTodo } from "@opencode/schema/my-todo"
+import type { MyTodo } from "@opencode/schema/my-todo"
 import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { useLanguage } from "@/runtime/i18n/language"
 import type { ServerCtx } from "@/runtime/server/runtime"
-import { createResource, Show } from "solid-js"
-import { createStore } from "solid-js/store"
+import { createMemo, createResource, createSignal, onCleanup, Show } from "solid-js"
+import type { Project } from "@/runtime/server/types"
+import { selection, transition, view, type State } from "./selection-machine"
 import { SelectProjectDialog } from "./select-project-dialog"
 
-export function ProjectSelector(props: {
-  server?: ServerCtx
-  project?: { id?: string; myTodo?: MyTodo.Project }
-  sidebar?: boolean
-}) {
+export function ProjectSelector(props: { server?: ServerCtx; project?: Project; sidebar?: boolean }) {
   const language = useLanguage()
   const dialog = useDialog()
   const selected = () => props.project?.myTodo
 
   const open = () => {
     const server = props.server
-    const projectID = props.project?.id
 
-    if (!server || !projectID) return
+    if (!server || !props.project?.id) return
+    const target = selection(server.sdk.http, props.project)
+
     dialog.show(() => {
-      const [status, setStatus] = createStore({ saving: false, loadFailed: false, saveFailed: false })
+      const picker = useDialog()
+      const [state, setState] = createSignal<State>({ type: "ready" })
+      const status = createMemo(() => view(state()))
+      onCleanup(() => setState(transition(state(), { type: "close" })))
 
-      const [projects] = createResource(async () =>
-        server.sdk.api.server.myTodoProjects().catch(() => {
-          setStatus("loadFailed", true)
+      const [catalog] = createResource(() => server.sdk.api.server.myTodoProjects())
+      const projects = () => (catalog.state === "ready" ? catalog.latest : [])
 
-          return []
-        }),
-      )
+      const notice = createMemo(() => {
+        const key = status().notice
+
+        if (key) return language.t(key)
+
+        if (catalog.state === "errored") return language.t("myTodo.loadFailed")
+
+        if (catalog.loading) return language.t("common.loading")
+
+        if (!projects().length) return language.t("myTodo.empty")
+      })
+
+      const refresh = async () => {
+        if (server.sdk.http !== target.endpoint) return
+        server.data.project.invalidate()
+        await server.data.project.sync()
+        const fresh = server.data.project.get(target.projectID)
+
+        if (!fresh || server.sdk.http !== target.endpoint) return
+        const visible = server.projects.list().find((item) => item.id === target.projectID)
+
+        if (visible && visible.time?.updated > fresh.time.updated) return
+        server.sync.project.update(fresh)
+      }
 
       const select = async (project: MyTodo.Project) => {
-        setStatus({ saving: true, saveFailed: false })
+        if (status().busy || picker.closing) return
+        const current = props.server && props.project && selection(props.server.sdk.http, props.project)
+        const next = setState(transition(state(), { type: "choose", target, current }))
 
-        const saved = await server.sdk.api.project.update({ projectID, myTodo: project }).catch(() => {
-          setStatus({ saving: false, saveFailed: true })
+        if (next.type !== "saving") return refresh().catch(() => undefined)
 
-          return undefined
-        })
+        const saved = await server.sdk.api.project
+          .update({ projectID: target.projectID, myTodo: project }, { headers: next.headers })
+          .catch((error) => {
+            const failed = setState(transition(state(), { type: "failed", error }))
+
+            if (failed.type === "changed") void refresh().catch(() => undefined)
+          })
 
         if (!saved) return
-        server.data.project.invalidate()
-        await server.data.project.sync().catch(() => undefined)
-        dialog.close()
+        await refresh().catch(() => undefined)
+
+        if (state() === next) picker.close()
       }
 
       return (
         <SelectProjectDialog
-          projects={projects() ?? []}
+          projects={projects()}
           value={selected()?.work_package_id}
-          busy={status.saving}
+          busy={status().busy}
           onSelect={select}
         >
-          <Show when={projects.loading || status.loadFailed || status.saveFailed || projects()?.length === 0}>
-            <p class="px-3 py-2 text-[13px] leading-5 text-v2-text-text-muted" role="status">
-              {status.saveFailed
-                ? language.t("myTodo.saveFailed")
-                : status.loadFailed
-                  ? language.t("myTodo.loadFailed")
-                  : projects.loading
-                    ? language.t("common.loading")
-                    : language.t("myTodo.empty")}
-            </p>
+          <Show when={notice()}>
+            {(message) => (
+              <p class="px-3 py-2 text-[13px] leading-5 text-v2-text-text-muted" role="status">
+                {message()}
+              </p>
+            )}
           </Show>
         </SelectProjectDialog>
       )
