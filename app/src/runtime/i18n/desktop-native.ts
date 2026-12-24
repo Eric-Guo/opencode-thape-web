@@ -252,6 +252,8 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.menu.go": "Go",
   "desktop.menu.window": "Window",
   "desktop.menu.help": "Help",
+  "desktop.menu.openLite": "Open SigmaAgents Lite",
+  "desktop.lite.openFailed": "Couldn’t open SigmaAgents Lite. Check whether it’s already running, then try again.",
   "desktop.menu.installCli": "Install CLI…",
   "desktop.menu.settings": "Settings",
   "desktop.menu.reloadWebview": "Reload Webview",
