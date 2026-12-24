@@ -15,6 +15,8 @@ export type UserLoginCredentials = {
 export function DialogUserLogin(props: {
   onLogin: (credentials: UserLoginCredentials) => Promise<void> | void
   onExit?: () => void
+  managed?: boolean
+  onSignOut?: () => Promise<void>
   onCancel?: () => void
 }) {
   const dialog = useDialog()
@@ -28,6 +30,11 @@ export function DialogUserLogin(props: {
   const cancel = () => {
     props.onCancel?.()
     dialog.close()
+  }
+
+  // The managed host owns the result window. A lost IPC reply is not success.
+  const signOut = () => {
+    void props.onSignOut?.().catch(() => setError(language.t("dialog.userLogin.signOutFailed")))
   }
 
   const submit = (event: SubmitEvent) => {
@@ -109,15 +116,16 @@ export function DialogUserLogin(props: {
           <Show
             when={!success()}
             fallback={
-              <Button
-                type="button"
-                variant="contrast"
-                onClick={() => (props.onExit ? props.onExit() : dialog.close())}
-              >
-                {language.t("dialog.userLogin.exit")}
+              <Button type="button" variant="contrast" onClick={() => (props.onExit ? props.onExit() : dialog.close())}>
+                {language.t(props.managed ? "dialog.userLogin.finish" : "dialog.userLogin.exit")}
               </Button>
             }
           >
+            <Show when={props.onSignOut}>
+              <Button type="button" variant="ghost" onClick={signOut}>
+                {language.t("dialog.userLogin.signOut")}
+              </Button>
+            </Show>
             <Button type="button" variant="neutral" disabled={pending()} onClick={cancel}>
               {language.t("common.cancel")}
             </Button>
