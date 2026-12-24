@@ -597,7 +597,9 @@ export const dict = {
   "dialog.userLogin.signOut": "Sign out",
   "dialog.userLogin.signedOut": "Signed out of both desktops.",
   "dialog.userLogin.signOutFailed": "Sign-out could not be confirmed. Try again.",
-  "dialog.userLogin.cleanup": "Sign-out incomplete. Retry with sigma_lite --logout.",
+  "dialog.userLogin.withdrawal":
+    "Could not withdraw enrollment. Restore profile write access, then run the Lite launcher with --logout.",
+  "dialog.userLogin.cleanup": "Credential cleanup incomplete. Run the Lite launcher with --logout.",
   "dialog.userLogin.exit": "Exit SigmaAgents",
   "dialog.userLogin.submit": "Log in",
   "dialog.userLogin.submitting": "Logging in…",
