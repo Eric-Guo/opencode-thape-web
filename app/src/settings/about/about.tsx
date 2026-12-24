@@ -18,7 +18,7 @@ export function SettingsAbout(props: { active: boolean }) {
   const platform = usePlatform()
   const [copyState, setCopyState] = createSignal(INITIAL_ABOUT_COPY_STATE)
   const copy = createMemo(() => selectAboutCopyView(copyState()))
-  const version = () => platform.version ?? language.t("settings.about.devVersion")
+  const version = () => platform.aboutVersion ?? platform.version ?? language.t("settings.about.devVersion")
   const versionLabel = () => language.t("settings.about.version", { version: version() })
   let copyTimer: ReturnType<typeof setTimeout> | undefined
 

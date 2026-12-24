@@ -38,6 +38,8 @@ type PlatformBase = {
   setVoiceCallActive?(active: boolean): Promise<void>
   /** App version */
   version?: string
+  /** Public release displayed in About when the distribution uses a separate build version. */
+  aboutVersion?: string
 
   /** Open a web or mail URL in the default system application */
   openExternal(url: string): void
