@@ -298,6 +298,12 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.cli.failed.title": "Installation Failed",
   "desktop.cli.failed.message": "Failed to install CLI: {{error}}",
 
+  "desktop.startup.connecting": "SigmaAgents is connecting to the local service. This window will close automatically.",
+  "desktop.startup.legacy":
+    "An earlier service may still be using your history. Finish any active work, stop the previous OpenCode service, then relaunch SigmaAgents.",
+  "desktop.startup.failed":
+    "SigmaAgents could not open the desktop. Check your connection and relaunch. If this continues, share the redacted sign-in log with support.",
+
   "desktop.recovery.action.relaunch": "Relaunch",
   "desktop.recovery.action.exportLogs": "Export Logs",
   "desktop.recovery.action.keepWaiting": "Keep Waiting",
