@@ -1,4 +1,5 @@
 import en from "./en"
+import { DESKTOP_STARTUP_ZH } from "./desktop-native"
 
 type Keys = keyof typeof en
 
@@ -58,7 +59,7 @@ export const dict = {
   "desktop.recovery.action.relaunch": "重新启动",
   "desktop.recovery.action.exportLogs": "导出日志",
   "desktop.recovery.action.keepWaiting": "继续等待",
-  "desktop.recovery.action.quit": "退出",
+  ...DESKTOP_STARTUP_ZH,
   "desktop.recovery.loadFailed": "OpenCode 加载失败",
   "desktop.recovery.terminated": "OpenCode 窗口意外终止",
   "desktop.recovery.unresponsive": "OpenCode 未响应",

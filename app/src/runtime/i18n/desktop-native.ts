@@ -298,6 +298,15 @@ export const DESKTOP_NATIVE_ENGLISH = {
   "desktop.cli.failed.title": "Installation Failed",
   "desktop.cli.failed.message": "Failed to install CLI: {{error}}",
 
+  "desktop.auth.unavailable": "Company sign-in is temporarily unavailable. Check your connection and try again.",
+  "desktop.auth.rejected": "Your sign-in is no longer valid. Sign in again.",
+  "desktop.auth.denied": "This account no longer has access to SigmaAgents. Contact your administrator.",
+  "desktop.auth.mismatch": "This desktop belongs to a different employee. Use the original account.",
+  "desktop.auth.invalid": "Sign-in was unsuccessful. Check your account details and try again.",
+  "desktop.auth.storage": "Cannot access the system credential store. Check your system settings and try again.",
+  "desktop.auth.retry": "Retry",
+  "desktop.auth.signOut": "Sign out",
+  "desktop.auth.cleanup": "Sign-out is incomplete. Restore access to your profile and credential store, then retry Sign out.",
   "desktop.startup.connecting": "SigmaAgents is connecting to the local service. This window will close automatically.",
   "desktop.startup.legacy":
     "An earlier service may still be using your history. Finish any active work, stop the previous OpenCode service, then relaunch SigmaAgents.",
@@ -383,4 +392,30 @@ export function formatDesktopNativeMessage(message: string, params?: Record<stri
 
     return value === undefined ? match : String(value)
   })
+}
+
+// Startup precedes the renderer's language bundle. Share the same recovery
+// messages with the account dialog and the native Lite launcher.
+export const DESKTOP_STARTUP_ZH = {
+  "desktop.auth.unavailable": "暂时无法连接公司认证服务，请检查网络后重试。",
+  "desktop.auth.rejected": "登录状态已失效，请重新登录。",
+  "desktop.auth.denied": "当前账号已无权使用 SigmaAgents，请联系管理员。",
+  "desktop.auth.mismatch": "此设备上的数据属于其他员工，请使用原账号登录。",
+  "desktop.auth.invalid": "登录失败，请检查账号信息后重试。",
+  "desktop.auth.storage": "无法访问系统凭据存储，请检查系统设置后重试。",
+  "desktop.auth.retry": "重试",
+  "desktop.auth.signOut": "退出登录",
+  "desktop.auth.cleanup": "退出登录未完成。请恢复对个人文件夹和系统凭据存储的访问权限后重新退出登录。",
+  "desktop.startup.connecting": "SigmaAgents 正在连接本地服务，连接后此窗口将自动关闭。",
+  "desktop.startup.legacy": "旧版服务可能仍在使用历史记录。请先完成当前工作并停止旧版 OpenCode 服务，再重试。",
+  "desktop.startup.failed": "无法打开 SigmaAgents。请检查连接后重试。如果问题仍然存在，请向技术支持提供脱敏后的登录日志。",
+  "desktop.recovery.action.quit": "退出",
+} satisfies Partial<DesktopNativeMessages>
+
+export function desktopStartupBundle(languages: readonly string[]): DesktopNativeBundle {
+  const locale = detectDesktopNativeLocale(languages)
+
+  if (locale === "zh") return { locale, messages: { ...DESKTOP_NATIVE_ENGLISH, ...DESKTOP_STARTUP_ZH } }
+
+  return { locale: "en", messages: { ...DESKTOP_NATIVE_ENGLISH } }
 }
