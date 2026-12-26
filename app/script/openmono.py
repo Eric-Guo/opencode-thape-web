@@ -1,5 +1,5 @@
 # Builds the app's OpenMono files from the app build of OpenMono Nerd (the "app-nerd" output of the OpenMono build,
-# which has no ligatures and every character one cell wide). Run from packages/app after each font build:
+# which has no ligatures and every character one cell wide). Run from packages/thape-web/app after each font build:
 #
 #   uvx --from 'fonttools[woff]==4.60.1' python script/openmono.py <app-nerd build folder>
 #
@@ -85,7 +85,7 @@ sparse = [
     (0x1FB00, 0x1FBFF),
 ]
 notice = """The OpenMono-*.woff2 files of this app are subsets of OpenMono 1.001, made by
-packages/app/script/openmono.py from the app build (no ligatures, every
+packages/thape-web/app/script/openmono.py from the app build (no ligatures, every
 character one cell wide). OpenMono is Anomaly's typeface, built on Iosevka by
 Renzhi Li (Belleve Invis).
 

@@ -31,7 +31,7 @@
   padding: 24px 20px 48px;
 }
 
-/* Match Settings & Home's exact 1056px two-column geometry (packages/app/src/settings/settings.css)
+/* Match Settings & Home's exact 1056px two-column geometry (packages/thape-web/app/src/settings/settings.css)
    so switching between Home, Settings, and Automations has zero layout shift. */
 @container automations-screen (min-width: 800px) {
   .automations-layout {
@@ -95,7 +95,7 @@
   background: transparent;
 }
 
-/* Ghost search input matching SettingsSearch (packages/app/src/settings/search.css). */
+/* Ghost search input matching SettingsSearch (packages/thape-web/app/src/settings/search.css). */
 .automations-search[data-empty="true"] [data-slot="text-input-v2-icon-button"] {
   visibility: hidden;
 }

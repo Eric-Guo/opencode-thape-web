@@ -2,7 +2,7 @@
   content: "\200B";
 }
 
-/* Transcript session references match this (packages/session-ui/src/components/markdown.css). */
+/* Transcript session references match this (packages/thape-web/session-ui/src/components/markdown.css). */
 [data-component="composer-editor"] [data-mention="session"] {
   color: var(--v2-text-text-muted);
   font-weight: var(--font-weight-medium);

@@ -63,7 +63,7 @@ import { normalizeURL, refusal } from "./policy"
 import { navigationNotice } from "./refusal-notice"
 import { type BuiltinLayout } from "@opencode/plugin/gui/builtin"
 
-/** The renderer host pieces the pane runs on, passed in by `packages/app/component-tests/browser-pane.spec.ts`. */
+/** The renderer host pieces the pane runs on, passed in by `packages/thape-web/app/component-tests/browser-pane.spec.ts`. */
 type PaneHost = {
   createAppLinks(review: (href: string) => void): void
   /** The host's routing of another app's address: the system mail app, the review, or a copy. */
@@ -1263,7 +1263,7 @@ type SideShortcuts = {
   closeNewTab: () => boolean
 }
 
-/** The app's plugin host and side region, passed in by `packages/app/component-tests/browser-pane-restore.spec.ts`. */
+/** The app's plugin host and side region, passed in by `packages/thape-web/app/component-tests/browser-pane-restore.spec.ts`. */
 type RegionHost = {
   LanguageProvider: Component<{ locale: string; children: JSX.Element }>
   PluginHostProvider: Component<

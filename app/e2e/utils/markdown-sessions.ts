@@ -111,7 +111,7 @@ ORDER BY latest DESC;
 
 \`\`\`bash
 bun typecheck
-strobe bench packages/app/perf/tabs.bench.ts --head .
+strobe bench packages/thape-web/app/perf/tabs.bench.ts --head .
 git diff --check # ${sessionID}-${index}
 \`\`\`
 

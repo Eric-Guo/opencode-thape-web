@@ -10,7 +10,7 @@ import { Terminal } from "./terminal"
 
 /**
  * One terminal pane attached to `ptyID` on the server at `url`, with the real ghostty-web and connection. Mounted by
- * `packages/app/component-tests/terminal.spec.ts`, which serves the server with the e2e persistent PTY mock.
+ * `packages/thape-web/app/component-tests/terminal.spec.ts`, which serves the server with the e2e persistent PTY mock.
  */
 export function mountTerminal(input: { url: string; ptyID: string }) {
   const host = document.createElement("div")
