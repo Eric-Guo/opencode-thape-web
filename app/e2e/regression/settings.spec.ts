@@ -126,21 +126,22 @@ test("a settings page survives refresh", async ({ page }) => {
   await expect(page).toHaveURL("/settings?tab=appearance")
 })
 
-// The UI dictionary loads lazily. The dev entry point already imports the app dictionary.
+// Install this route after startup. The preloaded app dictionary and lazy UI dictionary both match zh-*.js.
 const chinese = /\/(?:_assets\/zh-[\w-]+\.js|ui\/src\/i18n\/zh\.ts)(?:\?|$)/
 
-async function pickChinese(page: Page) {
+async function openLanguageMenu(page: Page) {
   const { settings } = await open(page, { seed: { locale: "en" } })
   await settings.locator('[data-action="settings-language"]').click()
-  await page.getByRole("listbox").getByRole("option", { name: "简体中文", exact: true }).click()
+  const option = page.getByRole("listbox").getByRole("option", { name: "简体中文", exact: true })
 
-  return settings
+  return { settings, option }
 }
 
 test("a language switch keeps settings visible and commits the locale with its strings", async ({ page }) => {
+  const { settings, option } = await openLanguageMenu(page)
   const chunks = await holdRoute(page, chinese)
   const html = page.locator("html")
-  const settings = await pickChinese(page)
+  await option.click()
   await chunks.arrived
 
   await expect(settings.getByText("Language", { exact: true })).toBeVisible()
@@ -152,8 +153,9 @@ test("a language switch keeps settings visible and commits the locale with its s
 })
 
 test("a language whose chunk fails to load keeps English and says so", async ({ page }) => {
+  const { settings, option } = await openLanguageMenu(page)
   await page.route(chinese, (route) => route.abort("failed"))
-  const settings = await pickChinese(page)
+  await option.click()
 
   await expect(page.getByText("Failed to load 简体中文", { exact: true })).toBeVisible()
   await expect(settings.getByText("Language", { exact: true })).toBeVisible()
