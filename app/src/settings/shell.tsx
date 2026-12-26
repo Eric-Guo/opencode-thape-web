@@ -231,7 +231,7 @@ function RootSettings() {
 
   const sourceDirectory = useSettingsDirectory(sourceServer)
   const serverCtx = useServerCtx(sourceServer)
-  const title = useSettingsDialogTitle(() => serverCtx()?.sync, sourceDirectory)
+  const title = useSettingsDialogTitle(() => serverCtx()?.sync, sourceDirectory, platform.getAccountLabel)
 
   const selectServer = (server: ServerConnection.Any) => surface.selectServer(ServerConnection.key(server))
 

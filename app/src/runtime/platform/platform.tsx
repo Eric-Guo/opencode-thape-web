@@ -184,6 +184,9 @@ type PlatformBase = {
   /** Record a fatal renderer error in platform logs (desktop only) */
   recordFatalRendererError?(error: FatalRendererErrorLog): Promise<void>
 
+  /** Verified desktop identity for Settings, independent of the selected server. */
+  getAccountLabel?(): Promise<string>
+
   /** Whether this window is a dedicated popped-out Settings window. */
   settingsWindow?: boolean
 
