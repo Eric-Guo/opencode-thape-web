@@ -8,7 +8,7 @@ const modules = {
   fixture: source("./plugin-host.fixture.tsx"),
   definition: source("../../gui-plugins/src/sources/index.ts"),
   renderer: source("../../gui-plugins/src/sources/renderer.tsx"),
-  tuning: source("../../ui/src/motion-tuning.ts"),
+  tuning: source("../../../ui/src/motion-tuning.ts"),
 }
 
 // One turn: the user message the panel's tab is keyed by, and a reply that searched the web.

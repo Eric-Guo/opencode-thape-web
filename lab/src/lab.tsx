@@ -7,12 +7,18 @@ import { loadLabCatalog, type PageModule } from "../../app/src/lab/catalog"
 import { LabPlugin, LabProviders } from "./providers"
 
 // This origin uses the page mocks, so it can include the standalone dialog fixtures as well.
-const modules = import.meta.glob<PageModule>("../../{app,ui,session-ui,gui-plugins}/src/**/*.lab.tsx")
+const modules = import.meta.glob<PageModule>([
+  "../../{app,session-ui,gui-plugins}/src/**/*.lab.tsx",
+  "../../../ui/src/**/*.lab.tsx",
+])
 
-const sources = import.meta.glob<string>("../../{app,ui,session-ui,gui-plugins}/src/**/*.lab.tsx", {
-  query: "?raw",
-  import: "default",
-})
+const sources = import.meta.glob<string>(
+  ["../../{app,session-ui,gui-plugins}/src/**/*.lab.tsx", "../../../ui/src/**/*.lab.tsx"],
+  {
+    query: "?raw",
+    import: "default",
+  },
+)
 
 // Browser tests can exercise Lab navigation and controls with a small catalog of real fixtures.
 const fixtures = new Set(new URLSearchParams(location.search).getAll("fixture"))

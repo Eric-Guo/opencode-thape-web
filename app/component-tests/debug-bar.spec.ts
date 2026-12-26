@@ -123,7 +123,7 @@ test("a feature page's Enabled switch turns that feature on after another featur
 
       return values
     },
-    { ...modules, tuning: sourceURL(new URL("../../ui/src/motion-tuning.ts", import.meta.url)) },
+    { ...modules, tuning: sourceURL(new URL("../../../ui/src/motion-tuning.ts", import.meta.url)) },
   )
 
   expect(result).toEqual({ first: false, second: true })
@@ -219,7 +219,7 @@ test("a feature page's preset chips go through the feature model, modes included
 
       return values
     },
-    { ...modules, tuning: sourceURL(new URL("../../ui/src/motion-tuning.ts", import.meta.url)) },
+    { ...modules, tuning: sourceURL(new URL("../../../ui/src/motion-tuning.ts", import.meta.url)) },
   )
 
   const panel = page.locator('[data-knobs-mount="opencode-motion-Chips · Feature"]')

@@ -3,7 +3,7 @@ import { expect, sourceURL, test } from "../../lab/playwright/test"
 
 const fixture = sourceURL(new URL("./focus-rescue.fixture.tsx", import.meta.url))
 
-const rescue = sourceURL(new URL("../../ui/src/context/focus-rescue.tsx", import.meta.url))
+const rescue = sourceURL(new URL("../../../ui/src/context/focus-rescue.tsx", import.meta.url))
 
 test.describe("scopes", () => {
   test.beforeEach(async ({ mount, page }) => {

@@ -1,6 +1,6 @@
 # Built-in GUI plugins
 
-Built-in features of the desktop and web app, each behind the GUI plugin SDK, `@opencode/plugin/gui` in `packages/plugin/src/gui/`. The window host lives in `packages/app/src/runtime/plugin/`, the main-process host in `packages/desktop-electron/src/main/plugin/`. [README.md](README.md) is the author guide: it explains every rule below, with diagrams and source-checked code from the shipping plugins, and walks through `src/pairing/`. These are the rules.
+Built-in features of the desktop and web app, each behind the GUI plugin SDK, `@opencode/plugin/gui` in `packages/plugin/src/gui/`. The window host lives in `packages/thape-web/app/src/runtime/plugin/`, the main-process host in `packages/desktop-electron/src/main/plugin/`. [README.md](README.md) is the author guide: it explains every rule below, with diagrams and source-checked code from the shipping plugins, and walks through `src/pairing/`. These are the rules.
 
 ## Structure
 
@@ -17,9 +17,9 @@ Built-in features of the desktop and web app, each behind the GUI plugin SDK, `@
 - SDK icon fields and `ctx.ui.Icon` take an `IconName`: an `AppIconName`, or a `PluginIconName` from `ctx.icons`. `AppIconName` lists the names of `@opencode/ui/icons/catalog`, which the SDK carries in a generated file (`bun run generate` in `packages/plugin`); `src/icon-name.typecheck.ts` fails when they drift.
 - Artwork that only one plugin shows belongs to that plugin, not to the app's icon catalog: keep the SVG file in `src/<id>/icons/`, declare it in `Plugin.define({ icons })` with a `?raw` import, and name it with `ctx.icons.<name>`. Draw it with `currentColor` on the 16px grid. Animate it only with SVG animation elements, with the resting drawing as the first frame: the host holds that frame under reduced motion. Do not add a render function or CSS to an SDK field for an icon.
 - The APIs the host always provides are context properties (`ctx.layout`, `ctx.sessions`, `ctx.storage`, `ctx.desktop`, …; in main `ctx.storage`, `ctx.windows`, `ctx.serverEndpoints`, …). `usePlugin<typeof definition>()` returns the same context in components. Registries and contracts stay tokens: `ctx.add(Registry, item)`, `ctx.provide(Contract, impl)`; main provides Ipcs with `ctx.provide(Ipc, impl)`.
-- Fonts follow the Fonts section of `packages/app/AGENTS.md`. Terminal-rendered output uses `ctx.appearance.font("mono")` (the terminal font); other UI uses the code and UI font CSS variables. Never bundle font files or write literal families, except for documents that carry their own fonts (Office, font previews).
+- Fonts follow the Fonts section of `packages/thape-web/app/AGENTS.md`. Terminal-rendered output uses `ctx.appearance.font("mono")` (the terminal font); other UI uses the code and UI font CSS variables. Never bundle font files or write literal families, except for documents that carry their own fonts (Office, font previews).
 - Never import `@opencode/app`, `@opencode/desktop`, or `@/` paths. Import CSS with `?inline` and contribute it through `ctx.add(Style, css)`. No module-level state: keep state inside `setup`. `bun run lint` enforces these rules.
-- Never call `crypto.randomUUID()` directly in window code; use `uuid()` from `@opencode/util/uuid` so plain HTTP LAN origins keep working (see the Insecure Origins section of `packages/app/AGENTS.md`).
+- Never call `crypto.randomUUID()` directly in window code; use `uuid()` from `@opencode/util/uuid` so plain HTTP LAN origins keep working (see the Insecure Origins section of `packages/thape-web/app/AGENTS.md`).
 - `bun run lint:changed` must pass before you finish: every file you add or edit has no oxlint problem at all, including the warn-level anti-slop rules (`unknown` parameters and returns, unchecked type assertions, widened types, unsafe dictionaries, missing spacing). Touching a file means leaving the whole file clean, older warnings included. Fix the code; suppress only with a `SAFETY:` comment that states a real checked invariant.
 
 ## SDK docs
@@ -32,7 +32,7 @@ Built-in features of the desktop and web app, each behind the GUI plugin SDK, `@
 
 - Host code must not name a plugin or know its internals: no plugin ids, command ids, DOM selectors, or stored key formats. When the host needs something from plugins, add a generic, documented field to the SDK (for example `PanelTab.file`, `Command.featured`, `Command.section`).
 - A plugin owns its settings: declare a store and render the toggle from your `SettingsPage`, as a page, a section on a host page (`page`), or rows in a host section (`section`). The host exposes no preferences of its own.
-- Accepted exceptions: the built-in lists, the keybind rename map in `packages/app/src/settings/keybinds/migration.ts`, the legacy `type: "browser"` comment decode in `packages/app/src/composer/schema.ts` (drafts and message metadata written before plugin notes), and the crash page's use of the updater contract.
+- Accepted exceptions: the built-in lists, the keybind rename map in `packages/thape-web/app/src/settings/keybinds/migration.ts`, the legacy `type: "browser"` comment decode in `packages/thape-web/app/src/composer/schema.ts` (drafts and message metadata written before plugin notes), and the crash page's use of the updater contract.
 
 ## Lifetimes
 
@@ -75,7 +75,7 @@ An instance lives from `setup` until it is disabled, reloaded, removed, or its w
 
 Read [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect) and [Solid.js Best Practices](https://www.brenelz.com/posts/solid-js-best-practices/) before writing reactive code here. In short:
 
-- `bun run lint` bans importing `createEffect`, `createRenderEffect` and `createComputed` in `packages/gui-plugins/src` (the SDK in `packages/plugin/src/gui/` wraps them). Run side work per provider generation or value with `createKeyed(source, fn, { otherwise })`, fetch with `createLatest`, and keep per-visit state with `createVisitState`.
+- `bun run lint` bans importing `createEffect`, `createRenderEffect` and `createComputed` in `packages/thape-web/gui-plugins/src` (the SDK in `packages/plugin/src/gui/` wraps them). Run side work per provider generation or value with `createKeyed(source, fn, { otherwise })`, fetch with `createLatest`, and keep per-visit state with `createVisitState`.
 - Derive, don't sync. A value computed from other state is a `createMemo` or a plain function, never an effect that calls a setter. Never mirror state into a second store, signal, or `Map` through an effect.
 - An effect (`createKeyed`) synchronizes with something outside Solid: the DOM, a third-party widget, an embed, an Ipc subscription, a chunk preload. Comment what it syncs with when that isn't obvious. A source that builds an object is a new key on every read; pass `equals` to compare the fields that should run it again.
 - Logic caused by a user action belongs in that action's handler, not in an effect that watches the state the action changed. If several handlers share it, call one function from each.
@@ -84,18 +84,18 @@ Read [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-a
 - Don't destructure props; read `props.x` so the getter stays reactive (`splitProps` when you must). Call signals when passing them as JSX props. Use `<Show>` and `<For>`, not `&&` and `.map`, in JSX.
 - Use `createStore` for objects and collections, `createSignal` for single values.
 - Async data goes through `createLatest`, a resource, or a guarded promise that ignores stale results, under the Suspense rules below, never an effect that fetches and then sets.
-- Lifecycles follow the State Machines section of `packages/app/AGENTS.md`: one union, a pure `transition`, selectors for the UI, and a driver whose results carry attempt ids. Keep the machine state in the plugin's store, not in module state. Precedents: `src/terminal/machine.ts`, `src/wsl/machine.ts`, `src/updater/machine.ts`.
+- Lifecycles follow the State Machines section of `packages/thape-web/app/AGENTS.md`: one union, a pure `transition`, selectors for the UI, and a driver whose results carry attempt ids. Keep the machine state in the plugin's store, not in module state. Precedents: `src/terminal/machine.ts`, `src/wsl/machine.ts`, `src/updater/machine.ts`.
 
 ## Performance
 
 - `renderer.tsx` loads with the app: `src/renderer.ts` imports every built-in entry eagerly, because the window renders once all of them are active. Keep it small and put heavy UI behind `lazy()`. Preload a chunk with `onIdle(() => void Chunk.preload())` (from `@opencode/plugin/gui/builtin`) from setup, so it compiles while the app idles (e.g. on Home) instead of when a session first opens. Never import a heavy chunk on the startup path.
 - A `<Suspense>` boundary decides what blanks when something beneath it suspends; it does not stop the suspension. Suspend at most once, on first load, and never after first paint:
-  - Read async data through `createLatest`, a store with an explicit `loading` flag, a resource's `.latest` guarded on `state === "ready" || state === "refreshing"` (unguarded, `.latest` suspends until the first value; see the Suspense section of `packages/app/AGENTS.md`), or a resource that resolves once (`packages/app/src/runtime/server/runtime.tsx`, `packages/app/src/providers/connect/controller.ts`). Never read a refetching `resource()` in render: a refetch blanks the nearest boundary, and without one of yours that is the whole session route, which detaches the screen and resets the timeline scroll.
+  - Read async data through `createLatest`, a store with an explicit `loading` flag, a resource's `.latest` guarded on `state === "ready" || state === "refreshing"` (unguarded, `.latest` suspends until the first value; see the Suspense section of `packages/thape-web/app/AGENTS.md`), or a resource that resolves once (`packages/thape-web/app/src/runtime/server/runtime.tsx`, `packages/thape-web/app/src/providers/connect/controller.ts`). Never read a refetching `resource()` in render: a refetch blanks the nearest boundary, and without one of yours that is the whole session route, which detaches the screen and resets the timeline scroll.
   - Wrap each `lazy()` component in its own `<Suspense>`, so a chunk that is still loading blanks only your area. Preload it with `onIdle`. If the area can be visible at startup (for example a side tab restored open), start the preload in `setup` from the stored state instead, so the first render never enters Suspense and nothing pops in.
   - Give a fallback the area's size when the area has fixed geometry, so nothing shifts; leave it empty otherwise.
   - Make a state change that may suspend inside `startTransition`, so the current content stays until the next is ready.
 - Return stable objects from `Panel.list` and reactive contributions, so the host never remounts a trigger or a panel.
-- Plugin styles load into the same document as the timeline. Follow the Timeline stability section of `packages/app/AGENTS.md` for `:has()` selectors and for code that moves focus.
+- Plugin styles load into the same document as the timeline. Follow the Timeline stability section of `packages/thape-web/app/AGENTS.md` for `:has()` selectors and for code that moves focus.
 - Never add work to timeline rows. The session header slot is the only timeline surface, besides `CodeBlock` and `CodeBlockAction` content: the host renders it only for a complete fenced block of a language a plugin lists, and blocks of other languages cost a set lookup.
 
 ## Localization
@@ -103,14 +103,14 @@ Read [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-a
 - Each plugin owns its copy in `i18n/en.ts` with short keys. `ctx.t` falls back to the app's keys only for shared vocabulary such as `common.*`; feature copy belongs to the plugin. Count-sensitive copy goes through `ctx.plural`.
 - A plugin bundle's catalog holds every locale inline. A built-in loads its other locales lazily: wrap the catalog in `builtinCatalog({ en, de: () => import("./i18n/de") })` from `@opencode/plugin/gui/builtin`.
 - Labels follow the language only when the host reads them again. Contribute items with labels in the function form, `ctx.add(Command, () => ({ id, title: ctx.t("open"), run }))`; a plain `title: ctx.t("open")` in a fixed item never updates. An item with a field of a literal type (`hidden: true`, a `section`, an `icon`, a menu name) needs a return annotation, `(): Command => ({ ... })`. Objects the host keeps stable keep getters (`get title() { return ctx.t("title") }`): the tabs `Panel.list` returns, and items with a `render`, such as panels and settings pages.
-- When moving copy, keep the English byte-for-byte and carry every locale's translation. The localization rules in `packages/app/AGENTS.md` apply.
+- When moving copy, keep the English byte-for-byte and carry every locale's translation. The localization rules in `packages/thape-web/app/AGENTS.md` apply.
 
 ## Tests
 
-- Follow the Tests section of `packages/app/AGENTS.md`.
+- Follow the Tests section of `packages/thape-web/app/AGENTS.md`.
 - Unit-test pure logic that carries a contract: path and security checks, storage migration, protocol parsing.
-- UI behavior is proven by the app e2e keeper suites in `packages/app/e2e/regression/`. Do not add unit tests that repeat them.
+- UI behavior is proven by the app e2e keeper suites in `packages/thape-web/app/e2e/regression/`. Do not add unit tests that repeat them.
 - Test a main-process entry through its `Ipc` contract with real inputs, not through Electron mocks.
-- The hosts own their contracts, so a plugin does not test them again: main storage in `packages/desktop-electron/src/main/plugin/storage.test.ts`, the real window host in `packages/app/component-tests/plugin-host.spec.ts`, and the built-in graph in `packages/app/component-tests/plugin-graph.spec.ts`.
+- The hosts own their contracts, so a plugin does not test them again: main storage in `packages/desktop-electron/src/main/plugin/storage.test.ts`, the real window host in `packages/thape-web/app/component-tests/plugin-host.spec.ts`, and the built-in graph in `packages/thape-web/app/component-tests/plugin-graph.spec.ts`.
 - For lifetime and ordering contracts, drive the race the user hits: a reload during async setup, a rejection that beats its event, a store that loads late (the e2e fixtures can hold desktop storage reads), an Ipc that goes away and returns.
-- The real window host runs only in the component tests (`packages/app/component-tests/plugin-*.spec.ts`, with `plugin-host.fixture.tsx`); they include the graph matrix, which boots the built-ins with each one disabled in turn. Run them with `PLAYWRIGHT_LAB_PORT=3294 bunx playwright test --config playwright.components.config.ts plugin-` from `packages/app`.
+- The real window host runs only in the component tests (`packages/thape-web/app/component-tests/plugin-*.spec.ts`, with `plugin-host.fixture.tsx`); they include the graph matrix, which boots the built-ins with each one disabled in turn. Run them with `PLAYWRIGHT_LAB_PORT=3294 bunx playwright test --config playwright.components.config.ts plugin-` from `packages/thape-web/app`.

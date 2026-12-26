@@ -15,7 +15,7 @@ import type {
   LineRange,
   MountedSession,
   SessionScreen,
-} from "../../../plugin/src/gui"
+} from "../../../../plugin/src/gui"
 
 export type ChangesScenario = "Changes" | "Clean" | "Read error" | "Offline"
 

@@ -21,7 +21,7 @@ describe("dictionaries", () => {
     const modules = await Promise.all(
       DESKTOP_NATIVE_LOCALES.flatMap((locale) => [
         import(`./${locale}`),
-        import(`../../../../ui/src/i18n/${locale}`),
+        import(`../../../../../ui/src/i18n/${locale}`),
       ]),
     )
 

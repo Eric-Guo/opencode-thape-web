@@ -18,7 +18,7 @@ import { loadLabCatalog, type PageModule } from "./catalog"
 // Vite needs the patterns as literals in each call.
 const modules = import.meta.glob<PageModule>([
   "../**/*.lab.tsx",
-  "../../../ui/src/**/*.lab.tsx",
+  "../../../../ui/src/**/*.lab.tsx",
   "../../../session-ui/src/**/*.lab.tsx",
   "../../../gui-plugins/src/**/*.lab.tsx",
   "!../**/*.standalone.lab.tsx",
@@ -28,7 +28,7 @@ const modules = import.meta.glob<PageModule>([
 const sources = import.meta.glob<string>(
   [
     "../**/*.lab.tsx",
-    "../../../ui/src/**/*.lab.tsx",
+    "../../../../ui/src/**/*.lab.tsx",
     "../../../session-ui/src/**/*.lab.tsx",
     "../../../gui-plugins/src/**/*.lab.tsx",
     "!../**/*.standalone.lab.tsx",

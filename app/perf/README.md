@@ -52,21 +52,21 @@ checkout's copy, so its imports reach that build's code.
 
 ```sh
 # Did my change help? Compare dev with this worktree.
-strobe bench packages/app/perf/timeline.bench.ts --base origin/dev --head .
+strobe bench packages/thape-web/app/perf/timeline.bench.ts --base origin/dev --head .
 
 # Does the file still work after a change to the app? Each case once, pass or fail with a screenshot.
-strobe bench packages/app/perf/tabs.bench.ts --check
+strobe bench packages/thape-web/app/perf/tabs.bench.ts --check
 
 # One case, one parameter value, or the whole sweep (Home and review run two sizes unless asked).
-strobe bench packages/app/perf/tabs.bench.ts --base origin/dev --head . --filter "open an unvisited*"
-strobe bench packages/app/perf/home.bench.ts --base origin/dev --head . --params sessions=5000
-strobe bench packages/app/perf/review.bench.ts --base origin/dev --head . --params all
+strobe bench packages/thape-web/app/perf/tabs.bench.ts --base origin/dev --head . --filter "open an unvisited*"
+strobe bench packages/thape-web/app/perf/home.bench.ts --base origin/dev --head . --params sessions=5000
+strobe bench packages/thape-web/app/perf/review.bench.ts --base origin/dev --head . --params all
 
 # Is the method sound on this machine? The same build on both sides must come out "same".
-strobe bench packages/app/perf/timeline.bench.ts --aa --head .
+strobe bench packages/thape-web/app/perf/timeline.bench.ts --aa --head .
 
 # Two installed desktop channels, or the desktop's launch (packages/desktop-electron/README.md).
-strobe bench packages/app/perf/desktop.bench.ts --base app:opencode --head app:opencode-beta
+strobe bench packages/thape-web/app/perf/desktop.bench.ts --base app:opencode --head app:opencode-beta
 strobe bench packages/desktop-electron/perf/startup.bench.ts --target desktop --base app:opencode --head app:opencode-beta
 
 # Core and UI code, in a Bun process. The snapshot fixtures are generated once (a minute or two).
@@ -127,7 +127,7 @@ says how much the JS heap and DOM grow per run, with an interval. It tells the a
 which grows while the JIT warms up:
 
 ```sh
-strobe bench packages/app/perf/tabs.bench.ts --filter "switch tab with a large model catalog" --head . --probes memory --repeat 10
+strobe bench packages/thape-web/app/perf/tabs.bench.ts --filter "switch tab with a large model catalog" --head . --probes memory --repeat 10
 strobe query <rec_…> leaks                            # objects from the first half still alive at the end, and what holds them
 strobe record app:opencode --probes memory --for 60s  # the same over time, for an app left running
 ```
@@ -135,7 +135,7 @@ strobe record app:opencode --probes memory --for 60s  # the same over time, for 
 ## Which commit moved it?
 
 ```sh
-strobe bench packages/app/perf/timeline.bench.ts --filter "scroll*" --bisect <good>..<bad>
+strobe bench packages/thape-web/app/perf/timeline.bench.ts --filter "scroll*" --bisect <good>..<bad>
 ```
 
 `--bisect` walks the first-parent line, one full experiment per step.

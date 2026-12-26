@@ -1,6 +1,6 @@
 import { expect, sourceURL, test } from "../../lab/playwright/test"
 
-const toastModule = sourceURL(new URL("../../ui/src/feedback/toast/toast.tsx", import.meta.url))
+const toastModule = sourceURL(new URL("../../../ui/src/feedback/toast/toast.tsx", import.meta.url))
 
 test.beforeEach(async ({ mount }) => {
   await mount("ui-toast--all-examples")

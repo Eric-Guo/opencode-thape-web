@@ -63,7 +63,7 @@ async function sources() {
   const globs = [
     "app/src/**/*.{ts,tsx}",
     "session-ui/src/**/*.{ts,tsx}",
-    "ui/src/**/*.{ts,tsx}",
+    "../ui/src/**/*.{ts,tsx}",
     "lab/src/**/*.{ts,tsx}",
   ]
 

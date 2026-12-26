@@ -4,7 +4,7 @@ let loads: Record<string, () => Promise<string>> | undefined
 
 function getFiles() {
   if (files) return files
-  files = import.meta.glob<string>("../../../../ui/src/assets/audio/*.aac", { import: "default" })
+  files = import.meta.glob<string>("../../../../../ui/src/assets/audio/*.aac", { import: "default" })
 
   return files
 }

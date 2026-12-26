@@ -15,7 +15,7 @@ import { LanguageProvider, normalizeLocale, UiI18nBridge, useLanguage } from "@/
 import { SettingsProvider } from "@/settings/model"
 
 // These UI dictionaries exercise script-specific rendering outside the app's shipped locales.
-const labDictionaries = import.meta.glob<Record<string, string>>("../../ui/src/i18n/{bn,hi}.ts", {
+const labDictionaries = import.meta.glob<Record<string, string>>("../../../ui/src/i18n/{bn,hi}.ts", {
   eager: true,
   import: "dict",
 })
@@ -55,7 +55,7 @@ export function LabProviders(props: ParentProps<{ scheme?: ColorScheme; directio
 
 function LabUiLocale(props: ParentProps<{ locale?: string }>) {
   const locale = props.locale ?? "en"
-  const dictionary = labDictionaries[`../../ui/src/i18n/${locale}.ts`]
+  const dictionary = labDictionaries[`../../../ui/src/i18n/${locale}.ts`]
 
   if (!dictionary) return props.children
 

@@ -19,7 +19,7 @@ const modules = {
   fileRenderer: source("../../gui-plugins/src/file/renderer.tsx"),
   commands: source("../src/shell/commands/command.tsx"),
   pluginCommands: source("../src/runtime/plugin/commands.tsx"),
-  sdk: source("../../plugin/src/gui/index.ts"),
+  sdk: source("../../../plugin/src/gui/index.ts"),
   render: source("../src/runtime/plugin/render.tsx"),
   settings: source("../src/settings/model.tsx"),
   platform: source("../src/runtime/platform/platform.tsx"),
