@@ -17,8 +17,10 @@ import {
 type Waiter = { resolve: (value: boolean | undefined) => void; reject: (error: Error) => void }
 
 const setup: Plugin.MainSetup = (ctx) => {
+  const host = builtinMainContext(ctx)
+
   // Whether main keeps the display awake; stored before in the desktop's own settings namespace.
-  const stored = builtinMainContext(ctx).storage.store("keepScreenActive", {
+  const stored = host.storage.store("keepScreenActive", {
     schema: Schema.Boolean,
     initial: false,
     from: { state: ["opencode.settings", "keepScreenActive"] },
@@ -102,8 +104,15 @@ const setup: Plugin.MainSetup = (ctx) => {
     )
   }
 
-  // Queues a command. A read stops when its caller goes away; a change goes on.
   const service = (request: ServiceRequest, signal?: AbortSignal) => {
+    // The managed service serializes tunnel changes itself and stays running with the same database owner.
+    if (host.managedRemote) {
+      if (request.kind === "get-remote") return host.managedRemote("GET")
+
+      return host.managedRemote(request.enabled ? "PUT" : "DELETE")
+    }
+
+    // Queue CLI commands. A read stops when its caller goes away, a change goes on.
     current.waiter += 1
     const waiter = current.waiter
     const cancel = () => dispatch({ type: "waiter.cancelled", waiter })
@@ -122,8 +131,7 @@ const setup: Plugin.MainSetup = (ctx) => {
 
   ctx.provide(Pairing, {
     remote: async (_, caller) => (await service({ kind: "get-remote" }, caller.signal)) === true,
-    // Changing the setting stops the service, and starting it again brings it back. A window that closes meanwhile
-    // does not cancel the change.
+    // A window that closes while the tunnel is changing does not cancel the change.
     setRemote: async (enabled) => {
       await service({ kind: "set-remote", enabled })
     },

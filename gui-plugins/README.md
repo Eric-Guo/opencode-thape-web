@@ -556,7 +556,7 @@ A built-in always runs, whatever setting is saved under its id, so Extensions â€
 
 ## Build your first plugin
 
-Pairing connects another device to this machine's server from anywhere, and keeps the display awake. It is small and uses both processes: a main entry that turns on remote access through the CLI and owns a power-save blocker, and a window entry that adds a settings page and a command. The window asks the local server for its remote address and pairing codes through `ctx.servers`: that server's `ServerRef` is already authenticated in the window, so its credentials never leave main. Each block below is its shipping source.
+Pairing connects another device to this machine's server from anywhere, and keeps the display awake. It is small and uses both processes: a main entry that turns on remote access and owns a power-save blocker, and a window entry that adds a settings page and a command. The window asks the local server for its remote address and pairing codes through `ctx.servers`: that server's `ServerRef` is already authenticated in the window, so its credentials never leave main. Each block below is its shipping source.
 
 1. **Define the contract.** `contract.ts` holds the tokens other code may import, here the Ipc between pairing's main and window entries. It carries only what needs the main process: remote access, a setting of the background service, and the display sleep blocker. The schemas type both sides and encode every value.
 
@@ -569,7 +569,7 @@ import { Ipc } from "@opencode/plugin/gui"
 /**
  * Turns on remote access and keeps this machine's display awake while another device uses it. The window asks the
  * local server for its remote address and pairing codes through its own `ServerRef`; remote access, which changes
- * the background service's settings through the CLI, and the display sleep blocker need the main process.
+ * the background service's settings, and the display sleep blocker need the main process.
  */
 export const Pairing = Ipc.define({
   id: "pairing",
@@ -577,8 +577,8 @@ export const Pairing = Ipc.define({
     /** Whether remote access is on: the background service serves an OpenTunnel address. */
     remote: { output: Schema.Boolean },
     /**
-     * Turns remote access on or off, then starts the background service again. Turning it on the first time creates
-     * the tunnel, which can take a minute.
+     * Turns remote access on or off, restarting the service only on CLI-managed installs. Creating the tunnel
+     * for the first time can take a minute.
      */
     setRemote: { input: Schema.Boolean },
     /** Whether main holds the display sleep blocker. */
@@ -609,7 +609,7 @@ export default Plugin.define({
 })
 ```
 
-3. **Provide it from main.** Whether main keeps the display awake is a main store, read synchronously and imported once from the key the desktop kept it under before; a built-in names that older home through `builtinMainContext`. Remote access runs `opencode service` through `ctx.cli`, one command at a time through the machine in `main-machine.ts`, with the same `createDispatch` loop as the settings page: a read stops when its caller goes away, a change goes on when the window closes, and every command has a timeout, so a hung one never holds the queue. `ctx.onCleanup` disposes the machine, which releases the blocker.
+3. **Provide it from main.** Whether main keeps the display awake is a main store, read synchronously and imported once from the key the desktop kept it under before; a built-in names that older home through `builtinMainContext`. On managed desktops, `builtinMainContext(ctx).managedRemote` changes the tunnel on the signed-in service without restarting it. On other desktops, remote access runs `opencode service` through `ctx.cli`, one command at a time through the machine in `main-machine.ts`, with the same `createDispatch` loop as the settings page: a read stops when its caller goes away, a change goes on when the window closes, and every command has a timeout, so a hung one never holds the queue. `ctx.onCleanup` disposes the machine, which releases the blocker.
 
 <!-- source: src/pairing/main.ts -->
 
@@ -633,8 +633,10 @@ import {
 type Waiter = { resolve: (value: boolean | undefined) => void; reject: (error: Error) => void }
 
 const setup: Plugin.MainSetup = (ctx) => {
+  const host = builtinMainContext(ctx)
+
   // Whether main keeps the display awake; stored before in the desktop's own settings namespace.
-  const stored = builtinMainContext(ctx).storage.store("keepScreenActive", {
+  const stored = host.storage.store("keepScreenActive", {
     schema: Schema.Boolean,
     initial: false,
     from: { state: ["opencode.settings", "keepScreenActive"] },
@@ -718,8 +720,15 @@ const setup: Plugin.MainSetup = (ctx) => {
     )
   }
 
-  // Queues a command. A read stops when its caller goes away; a change goes on.
   const service = (request: ServiceRequest, signal?: AbortSignal) => {
+    // The managed service serializes tunnel changes itself and stays running with the same database owner.
+    if (host.managedRemote) {
+      if (request.kind === "get-remote") return host.managedRemote("GET")
+
+      return host.managedRemote(request.enabled ? "PUT" : "DELETE")
+    }
+
+    // Queue CLI commands. A read stops when its caller goes away, a change goes on.
     current.waiter += 1
     const waiter = current.waiter
     const cancel = () => dispatch({ type: "waiter.cancelled", waiter })
@@ -738,8 +747,7 @@ const setup: Plugin.MainSetup = (ctx) => {
 
   ctx.provide(Pairing, {
     remote: async (_, caller) => (await service({ kind: "get-remote" }, caller.signal)) === true,
-    // Changing the setting stops the service, and starting it again brings it back. A window that closes meanwhile
-    // does not cancel the change.
+    // A window that closes while the tunnel is changing does not cancel the change.
     setRemote: async (enabled) => {
       await service({ kind: "set-remote", enabled })
     },
