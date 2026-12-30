@@ -27,6 +27,7 @@ import {
   liveAccessor,
   PluginContext,
   pluginIconName,
+  unavailableClient,
   type Bridge,
   type Entry,
 } from "@opencode/plugin/gui/host"
@@ -48,7 +49,6 @@ import {
   type Live,
   type Messages,
   type Persisted,
-  type PluginOptions,
   type Registry,
   type SelectOptions,
   type Ipc,
@@ -58,7 +58,6 @@ import {
   type SetupContext,
   type Token,
 } from "@opencode/plugin/gui"
-import { OpenCode, type OpenCodeClient } from "@opencode/client/promise"
 import { useLanguage } from "@/runtime/i18n/language"
 import {
   createPluginDialogState,
@@ -106,9 +105,6 @@ type Instance = {
   /** Starts loading the declared session stores for a mounted session. */
   preload(session: SessionRef): void
 }
-
-/** What a plugin's GUI reads of its plugin: its options, and the client of the server that runs it, read each time. */
-export type PluginInput = { readonly options: PluginOptions; readonly client: () => OpenCodeClient | undefined }
 
 /** The APIs a window context exposes as properties. */
 type HostApis = Omit<BuiltinContext, keyof BaseContext | "provide" | "provideFor" | "use" | "main">
@@ -177,8 +173,6 @@ type HostInput = {
   whenMounted: (run: () => void) => () => void
   /** The renderer client of an Ipc while it is available; omitted where there is no main process. */
   ipc?: (token: Ipc) => IpcClient<IpcSpec> | undefined
-  /** What a plugin's GUI reads of its plugin: its options, and the client of the server that runs it. */
-  plugin?: (id: string) => PluginInput | undefined
   /** How many times an Ipc became available. Reactive. */
   generation?: (token: Ipc) => number
   /** Main did not answer the window's subscribe to an Ipc. Reactive. */
@@ -825,13 +819,11 @@ function createHost(input: HostInput) {
     // here, which fails the plugin as it starts.
     own(registerIcons(Object.fromEntries(declared.map((icon) => [icon.id, icon.source]))))
 
-    const gui = input.plugin?.(plugin)
-
     const context = {
       id: plugin,
-      options: gui?.options ?? {},
+      options: {},
       get client() {
-        return gui?.client() ?? unavailableClient()
+        return unavailableClient()
       },
       signal: controller.signal,
       add<T>(registry: Registry<T>, item: T | (() => T | undefined)) {
@@ -927,7 +919,7 @@ function createHost(input: HostInput) {
           {
             enumerable: true,
             get() {
-              if (!created.has(name)) created.set(name, create(plugin, root, typed, register, !gui))
+              if (!created.has(name)) created.set(name, create(plugin, root, typed, register, true))
 
               return created.get(name)
             },
@@ -1058,21 +1050,6 @@ function createHost(input: HostInput) {
 /** The window's declared stores. */
 function windowStores(definition: Entry) {
   return Object.entries(definition.stores ?? {})
-}
-
-/** The client `unavailableClient` made, once a plugin first read it. */
-type Unavailable = { client?: OpenCodeClient }
-
-const unavailable: Unavailable = {}
-
-/** The client a plugin reads while the server that runs it is unreachable: every call rejects. */
-function unavailableClient() {
-  return (unavailable.client ??= OpenCode.make({
-    baseUrl: "http://unavailable.invalid/",
-    fetch: Object.assign(() => Promise.reject(new Error("The server that runs this plugin is unavailable")), {
-      preconnect() {},
-    }),
-  }))
 }
 
 // An Ipc client from the bridge is plain JavaScript; check a method before calling it.

@@ -1056,15 +1056,16 @@ test("a throwing effect or state reader fails only its own plugin; later plugins
     const thrown = { count: 0 }
 
     const host = mountPlugins({
-      // Creating the broken plugin's instance throws.
-      plugin: (id: string) => {
-        if (id === "broken") throw new Error("instance broke")
-
-        return undefined
-      },
       definitions: [
         { id: "acme", windowEntry: async () => ({ default: () => {} }) },
-        { id: "broken", windowEntry: async () => ({ default: () => {} }) },
+        {
+          id: "broken",
+          // Reading the declared icons throws while the host creates the instance.
+          get icons(): never {
+            throw new Error("instance broke")
+          },
+          windowEntry: async () => ({ default: () => {} }),
+        },
         {
           id: "later",
           windowEntry: async () => {
@@ -1362,7 +1363,7 @@ test("a contract component reads its provider context and preserves reactive pro
   expect(result).toEqual({ context: "provider", mounts: 1, before: "before", after: "after" })
 })
 
-test("Extensions › Plugins merges the own server's plugins with the desktop GUIs they run", async ({ page }, info) => {
+test("Extensions › Plugins keeps server packages separate from bundled GUI failures", async ({ page }, info) => {
   const calls = await page.evaluateHandle(async (fixture) => {
     const { mountPlugins, until } = await import(fixture)
     const calls: string[] = []
@@ -1371,16 +1372,7 @@ test("Extensions › Plugins merges the own server's plugins with the desktop GU
       // A built-in that runs stays hidden; one that failed keeps a row, as nothing else reports it.
       { id: "review", builtin: true, enabled: true },
       { id: "terminal", builtin: true, enabled: true },
-      { id: "acme", builtin: false, enabled: true, server: true, tui: true },
-      // A package with only a GUI part has no other part to tag, and here the server list does not name it.
-      { id: "notes", builtin: false, enabled: false, server: false, tui: false },
-      // A plugin whose `os` leaves out this system keeps a row that says so, and never loads.
-      { id: "windows-only", builtin: false, enabled: true, server: true, unsupported: true },
-      // A bundle main could not read never reaches the window.
-      { id: "garbled", builtin: false, enabled: true, error: "SyntaxError: garbled bundle" },
-      { id: "flaky", builtin: false, enabled: true },
-      // A plugin whose GUI has no window entry runs only in main, so main's error is its only status.
-      { id: "main-only", builtin: false, enabled: true, error: "Error: main broke" },
+      { id: "sigmaagents", builtin: true, enabled: true, error: "Error: main broke" },
     ]
 
     const listed = (id: string, features: PluginInfo["features"]): PluginInfo => ({
@@ -1399,7 +1391,6 @@ test("Extensions › Plugins merges the own server's plugins with the desktop GU
       capture: async () => undefined,
       runMenubarItem() {},
       configure() {},
-      pluginGuis: async () => ({ plugins: [], reserved: [] }),
       manager: {
         initial: Promise.resolve(installed),
         list: async () => installed,
@@ -1419,8 +1410,7 @@ test("Extensions › Plugins merges the own server's plugins with the desktop GU
       bridge,
       plugins: [
         listed("acme", { gui: true, server: true, tui: true }),
-        listed("windows-only", { gui: true, server: true }),
-        listed("flaky", { gui: true }),
+        listed("review", { gui: true }),
         // A plugin without a GUI lists its name only.
         listed("lint-rules", { server: true }),
         // The server's own built-ins are not listed, as on every server.
@@ -1429,60 +1419,35 @@ test("Extensions › Plugins merges the own server's plugins with the desktop GU
       definitions: [
         { id: "review", windowEntry: async () => ({ default: () => {} }) },
         { id: "terminal", windowEntry: fails("terminal broke") },
-        { id: "acme", windowEntry: async () => ({ default: () => {} }) },
-        { id: "notes", windowEntry: async () => ({ default: () => {} }) },
-        { id: "flaky", windowEntry: fails("flaky broke") },
-        { id: "main-only" },
+        { id: "sigmaagents" },
       ],
     })
 
-    await until(() => !!host.container.textContent?.includes("cli.json") && host.status("flaky") === "failed")
+    await until(() => host.status("terminal") === "failed" && !!host.container.textContent?.includes("main broke"))
 
     return calls
   }, fixture)
 
   const plugins = page.getByTestId("extension-plugins")
   await plugins.screenshot({ path: info.outputPath("extension-plugins.png") })
-  // One row per plugin id, in the server's order, then what only main reports, then failed built-ins.
   await expect(plugins.locator(".settings-extension-name")).toHaveText([
     "acme",
-    "windows-only",
-    "flaky",
+    "review",
     "lint-rules",
-    "notes",
-    "main-only",
-    "garbled",
     "terminal",
+    "sigmaagents",
   ])
-  // Only plugins from the config tag their other parts, and one note says how to turn those off.
-  await expect(plugins.getByText("Server", { exact: true })).toHaveCount(1)
-  await expect(plugins.getByText("TUI", { exact: true })).toHaveCount(1)
-  await expect(plugins.getByText(/Switches turn off only a plugin's desktop UI/)).toHaveCount(1)
-  await expect(plugins.getByText("Not available on this system.", { exact: true })).toBeVisible()
-  // An error shows its first line; the rest, such as a stack trace, is behind a toggle that a one-line error lacks.
-  await expect(plugins.getByText("SyntaxError: garbled bundle", { exact: true })).toBeVisible()
-  await expect(plugins.getByText("Error: flaky broke", { exact: true })).toBeVisible()
-  await expect(plugins.getByText("Error: terminal broke", { exact: true })).toBeVisible()
+  await expect(plugins.getByRole("switch")).toHaveCount(0)
+  await expect(plugins.getByRole("button", { name: "Reload" })).toHaveCount(2)
+  await expect(plugins.getByText("Built-in", { exact: true })).toHaveCount(2)
   await expect(plugins.getByText("Error: main broke", { exact: true })).toBeVisible()
-  await expect(plugins.getByRole("button", { name: "Show details" })).toHaveCount(2)
-  const flaky = plugins.locator(".settings-extension-row").filter({ hasText: "flaky" })
-  await flaky.getByRole("button", { name: "Show details" }).press("Enter")
-  await expect(flaky.locator("pre")).toHaveText(/^Error: flaky broke\s+at /)
-  await expect(flaky.getByRole("button", { name: "Hide details" })).toHaveAttribute("aria-expanded", "true")
-  // Every plugin settled: none still says it loads.
-  await expect(plugins.getByText("Failed", { exact: true })).toHaveCount(3)
-  await expect(plugins.getByText("Loading", { exact: true })).toHaveCount(0)
-  await expect(plugins.getByText("Built-in", { exact: true })).toHaveCount(1)
-  // A built-in always runs, so it has no switch; the switches carry on and off without a status label.
-  await expect(plugins.getByRole("switch")).toHaveCount(4)
-  await expect(plugins.getByRole("switch", { name: "terminal" })).toHaveCount(0)
-  await expect(plugins.getByRole("button", { name: "Reload" })).toHaveCount(5)
-  await expect(plugins.getByText("Active", { exact: true })).toHaveCount(0)
-
-  // The fixture mounts below the page, out of the viewport, so the controls are driven from the keyboard.
-  await plugins.getByRole("switch", { name: "acme" }).press("Space")
-  await plugins.getByRole("button", { name: "Reload" }).nth(1).press("Enter")
-  expect(await calls.jsonValue()).toEqual(["disable acme", "reload flaky"])
+  const terminal = plugins.locator(".settings-extension-row").filter({ hasText: "terminal" })
+  await expect(terminal.getByText("Error: terminal broke", { exact: true })).toBeVisible()
+  await terminal.getByRole("button", { name: "Show details" }).press("Enter")
+  await expect(terminal.locator("pre")).toHaveText(/^Error: terminal broke\s+at /)
+  await expect(terminal.getByRole("button", { name: "Hide details" })).toHaveAttribute("aria-expanded", "true")
+  await terminal.getByRole("button", { name: "Reload" }).press("Enter")
+  expect(await calls.jsonValue()).toEqual(["reload terminal"])
 })
 
 const invalidSetups = ["promise", "thenable"]
@@ -1608,7 +1573,6 @@ test("startup enable state does not wait for the manager, and live updates beat 
       capture: async () => undefined,
       runMenubarItem() {},
       configure() {},
-      pluginGuis: async () => ({ plugins: [], reserved: [] }),
       manager: {
         initial: initial.promise,
         list: () => reply.promise,
@@ -1906,14 +1870,15 @@ test("a selected plugin theme that never returns shows the default theme once pl
     localStorage.setItem("opencode-theme-css-dark", "--background-base:#010203;")
     localStorage.setItem("opencode-theme-css-light", "--background-base:#010203;")
 
-    const host = mountThemes({ definitions: [], pending: true })
-    // The window is ready to show on the cached colors while the plugin list is still on its way.
+    const entry = Promise.withResolvers<{ default: () => void }>()
+    const host = mountThemes({ definitions: [{ id: "pending", windowEntry: () => entry.promise }] })
+    // The window can show the cached colors while a bundled entry is loading.
     await until(() => host.applied() > 0)
     const waiting = host.selected()
     // The frame's own provider already shows the default theme; mark the root to see this provider apply it.
     root.dataset.theme = "frame"
 
-    host.load()
+    entry.resolve({ default: () => {} })
     await until(() => root.dataset.theme === "oc-2")
 
     const settled = {

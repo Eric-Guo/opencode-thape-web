@@ -40,7 +40,7 @@ import { render } from "solid-js/web"
 import { PlatformProvider, type Platform } from "@/runtime/platform/platform"
 import { Persist, persisted } from "@/runtime/persistence/storage"
 import { ServerScope } from "@/runtime/server/scope"
-import { PluginHostProvider, usePluginHost, type HostApiFactories, type PluginInput } from "../src/runtime/plugin/host"
+import { PluginHostProvider, usePluginHost, type HostApiFactories } from "../src/runtime/plugin/host"
 import { createHostApis } from "../src/runtime/plugin/host-apis"
 import type { Bridge, Entry } from "@opencode/plugin/gui/host"
 import { createRegion, RegionContent } from "../src/runtime/plugin/panels"
@@ -244,8 +244,6 @@ export function mountPlugins(input: {
   ipc?: (token: Ipc) => IpcClient<IpcSpec> | undefined
   /** Whether main failed to answer the window's subscribe to an Ipc. */
   ipcFailed?: (token: Ipc) => boolean
-  /** What a plugin's GUI reads of its server plugin. Omitted: every plugin is a built-in. */
-  plugin?: (id: string) => PluginInput | undefined
 }) {
   const held = Promise.withResolvers<void>()
   const saved = { ...input.stored }
@@ -332,7 +330,6 @@ export function mountPlugins(input: {
                 whenMounted={mounted}
                 ipc={input.ipc}
                 ipcFailed={input.ipcFailed}
-                plugin={input.plugin}
               >
                 <Capture />
               </PluginHostProvider>
@@ -717,16 +714,14 @@ export function mountSessionRegion(input: {
 
 /**
  * Mounts the real host's theme contributions into the app's theme provider, as the window does. `options` reads the
- * theme picker's choices as Settings › Appearance lists them; `disable` and `enable` toggle a plugin as
- * Extensions › Plugins does. With `pending`, the plugin list has not arrived until `load()`. `applied` counts the
+ * theme picker's choices as Settings › Appearance lists them. `disable` and `enable` toggle a plugin. `applied` counts the
  * provider's `onThemeApplied` calls, which show a desktop window. `preview`, `previewScheme`, `commit` and `cancel`
  * drive the provider's preview, as the Lab does.
  */
-export function mountThemes(input: { definitions: readonly Entry[]; pending?: true }) {
+export function mountThemes(input: { definitions: readonly Entry[] }) {
   const container = document.createElement("div")
   document.body.appendChild(container)
   const [disabled, setDisabled] = createSignal<ReadonlySet<string>>(new Set())
-  const [loaded, setLoaded] = createSignal(!input.pending)
   const hosts: PluginHost[] = []
   const themes: ReturnType<typeof useTheme>[] = []
   const applied = { count: 0 }
@@ -749,7 +744,7 @@ export function mountThemes(input: { definitions: readonly Entry[]; pending?: tr
               apis={fakeApis(unused)}
               whenMounted={mounted}
             >
-              <PluginThemes loaded={loaded} />
+              <PluginThemes />
               <Capture />
             </PluginHostProvider>
           </DialogProvider>
@@ -770,7 +765,6 @@ export function mountThemes(input: { definitions: readonly Entry[]; pending?: tr
     commit: () => themes[0]?.commitPreview(),
     cancel: () => themes[0]?.cancelPreview(),
     applied: () => applied.count,
-    load: () => setLoaded(true),
     disable: (id: string) => setDisabled(new Set([id])),
     enable: () => setDisabled(new Set<string>()),
     unmount: () => {

@@ -113,17 +113,15 @@ export function PluginStyles() {
 }
 
 /**
- * Lists each contributed theme in the theme picker, keyed by plugin, while it is contributed. Once every plugin the
- * window runs has settled (`loaded`: the plugin list has arrived), a selected theme no plugin contributed is not
- * coming, and the theme provider shows the default theme.
+ * Lists contributed themes in the picker. Once all bundled entries settle, the theme provider falls back
+ * to the default if the selected theme is missing.
  */
-export function PluginThemes(props: { loaded: () => boolean }) {
+export function PluginThemes() {
   const host = usePluginHost()
   const theme = useTheme()
 
   const settled = createMemo(
     () =>
-      props.loaded() &&
       host.ready() &&
       host.definitions().every((definition) => {
         if (!definition.windowEntry) return true

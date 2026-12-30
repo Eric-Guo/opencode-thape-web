@@ -146,7 +146,6 @@ function fakeBridge() {
     capture: async () => undefined,
     runMenubarItem: () => {},
     configure: () => {},
-    pluginGuis: async () => ({ plugins: [], reserved: [] }),
     manager: {
       list: async () => [],
       enable: async () => {},
