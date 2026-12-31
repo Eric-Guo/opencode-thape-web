@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { createTwoFilesPatch } from "diff"
 import { patchFile, patchFileGroups, patchFiles } from "./apply-patch-file"
 import { text } from "./session-diff"
+import { snapshotPatch } from "./session-diff-fixtures"
 
 describe("apply patch files", () => {
   test("parses current file diffs", () => {
@@ -92,9 +93,7 @@ describe("apply patch files", () => {
     const groups = patchFileGroups(
       [before, middle].map((value, index) => ({
         file: "count.ts",
-        patch: createTwoFilesPatch("count.ts", "count.ts", value, index === 0 ? middle : after, "", "", {
-          context: Infinity,
-        }),
+        patch: snapshotPatch("count.ts", value, index === 0 ? middle : after),
         status: "modified",
         additions: 1,
         deletions: 1,
@@ -113,7 +112,7 @@ describe("apply patch files", () => {
     const groups = patchFileGroups([
       {
         file: "count.ts",
-        patch: createTwoFilesPatch("count.ts", "count.ts", "one\n", "two\n", "", "", { context: Infinity }),
+        patch: snapshotPatch("count.ts", "one\n", "two\n"),
         status: "modified",
         additions: 4,
         deletions: 5,
@@ -132,7 +131,7 @@ describe("apply patch files", () => {
         ["b.ts", "three\n", "four\n"],
       ].map(([file, before, after]) => ({
         file,
-        patch: createTwoFilesPatch(file!, file!, before!, after!, "", "", { context: Infinity }),
+        patch: snapshotPatch(file!, before!, after!),
         status: "modified",
         additions: 1,
         deletions: 1,
@@ -155,7 +154,7 @@ describe("apply patch files", () => {
         { before: middle, after, status: last },
       ].map((value) => ({
         file: "chain.ts",
-        patch: createTwoFilesPatch("chain.ts", "chain.ts", value.before, value.after, "", "", { context: Infinity }),
+        patch: snapshotPatch("chain.ts", value.before, value.after),
         status: value.status,
         additions: 1,
         deletions: 1,

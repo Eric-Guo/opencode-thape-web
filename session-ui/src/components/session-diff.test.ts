@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { parseDiffFromFile } from "@pierre/diffs"
 import { createTwoFilesPatch } from "diff"
 import { completePatchContents, normalize, resolveFileDiff, text } from "./session-diff"
+import { snapshotPatch } from "./session-diff-fixtures"
 
 const header = "diff --git a/a.ts b/a.ts\nindex 1a2b3c4..5d6e7f8 100644\n--- a/a.ts\n+++ b/a.ts\n"
 
@@ -365,7 +366,7 @@ describe("session diff", () => {
       ["CRLF lines without a final newline", "one\r\ntwo\r\nthree", "one\r\n2\r\nthree"],
       ["an added final newline", "one\ntwo", "one\ntwo\n"],
     ])("renders a full-context snapshot patch of %s like a fresh file diff", (_, before, after) => {
-      const patch = createTwoFilesPatch("a.ts", "a.ts", before, after, "", "", { context: 2_147_483_647 })
+      const patch = snapshotPatch("a.ts", before, after)
 
       expect(completePatchContents(patch)).toEqual({ before, after })
       expect({ ...resolveFileDiff({ file: "a.ts", patch }), cacheKey: undefined }).toEqual({
