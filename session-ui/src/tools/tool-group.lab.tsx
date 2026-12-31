@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, Show } from "solid-js"
 import { createStore } from "solid-js/store"
-import { createTwoFilesPatch } from "diff"
+import { snapshotPatch } from "../components/session-diff-fixtures"
 import { CurrentSessionProviders } from "../lab/current-session-lab"
 import { labDocument, labTool } from "../lab/current-session-scenarios"
 import { type ContextGroupPart, CurrentContextToolGroup } from "./tool-renderer"
@@ -266,15 +266,7 @@ export const PatchFollowUps = {
       status: "modified",
       additions: 1,
       deletions: 1,
-      patch: createTwoFilesPatch(
-        path,
-        path,
-        `export const value = ${before}\n`,
-        `export const value = ${after}\n`,
-        "",
-        "",
-        { context: Infinity },
-      ),
+      patch: snapshotPatch(path, `export const value = ${before}\n`, `export const value = ${after}\n`),
     })
 
     const parts = createMemo<ContextGroupPart[]>(() => [
