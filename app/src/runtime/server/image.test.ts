@@ -56,12 +56,12 @@ describe("readLocalImage", () => {
     expect(requests[0].init?.signal).toBe(signal)
   })
 
-  test("reads a machine path through the machine file route with authentication", async () => {
+  test("reads a machine path through the device file route with authentication", async () => {
     const { api, requests } = setup()
     const blob = await readLocalImage(api, "/repo", "win:C:/Users/me/screen #1.png", new AbortController().signal)
 
     expect(blob?.type).toBe("image/png")
-    expect(requests[0].url.pathname).toBe("/api/experimental/machine/file/read")
+    expect(requests[0].url.pathname).toBe("/api/experimental/device/file/read")
     expect([...requests[0].url.searchParams]).toEqual([["path", "win:C:/Users/me/screen #1.png"]])
     expect(new Headers(requests[0].init?.headers).get("authorization")).toBe(`Basic ${btoa("opencode:secret")}`)
   })

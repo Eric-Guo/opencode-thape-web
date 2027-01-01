@@ -33,12 +33,12 @@ test("fileStreamUrl never puts a credential in a media URL", () => {
   const path = "win:C:/clips/final cut.mp4"
   expect(machineFileStreamUrl({ url: "http://127.0.0.1:4096", password: "secret" }, path)).toBeUndefined()
   expect(machineFileStreamUrl({ url: "http://127.0.0.1:4096" }, path)).toBe(
-    "http://127.0.0.1:4096/api/experimental/machine/file/read?path=win%3AC%3A%2Fclips%2Ffinal+cut.mp4",
+    "http://127.0.0.1:4096/api/experimental/device/file/read?path=win%3AC%3A%2Fclips%2Ffinal+cut.mp4",
   )
 })
 
 test("serverRelativeUrl keeps the server's base path for a ticketed read", () => {
-  const url = "/api/experimental/machine/file/read?path=gpu%3A%2Fa.mp4&ticket=1.abc"
+  const url = "/api/experimental/device/file/read?path=gpu%3A%2Fa.mp4&ticket=1.abc"
   expect(serverRelativeUrl({ url: "https://host.example:4096", password: "secret" }, url)).toBe(
     `https://host.example:4096${url}`,
   )

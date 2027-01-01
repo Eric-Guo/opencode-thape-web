@@ -59,7 +59,7 @@ export function fileStreamUrl(server: ServerConnection.HttpBase, input: { path: 
 
 /**
  * The ranged read of a file on a paired machine, for media elements; none with a password, as `fileStreamUrl`. A
- * server with a password issues a URL carrying a ticket for that one path instead (`machine.file.ticket`).
+ * server with a password issues a URL carrying a ticket for that one path instead (`device.file.ticket`).
  */
 export function machineFileStreamUrl(server: ServerConnection.HttpBase, path: string) {
   if (server.password) return

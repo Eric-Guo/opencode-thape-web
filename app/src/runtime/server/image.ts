@@ -57,7 +57,7 @@ export async function readLocalImage(
     )
 
   if (machine) {
-    const bytes = await orMissing(api.experimental.machine.file.read({ path }, { signal }))
+    const bytes = await orMissing(api.experimental.device.file.read({ path }, { signal }))
 
     return bytes ? new Blob([new Uint8Array(bytes)], { type }) : undefined
   }

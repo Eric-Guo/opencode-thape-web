@@ -262,7 +262,7 @@ export const { use: useFile, provider: FileProvider, context: FileContext } = cr
 
       const download = () =>
         (machine
-          ? serverSDK.api.experimental.machine.file.read({ path: file }, { signal })
+          ? serverSDK.api.experimental.device.file.read({ path: file }, { signal })
           : serverSDK.api.file.read(request, { signal })
         ).then((data) => fileContentFromBytes(file, data))
 
@@ -279,7 +279,7 @@ export const { use: useFile, provider: FileProvider, context: FileContext } = cr
 
         if (!serverSDK.http.password) return Promise.resolve(machineFileStreamUrl(serverSDK.http, file))
 
-        return serverSDK.api.experimental.machine.file.ticket({ path: file }, { signal }).then(
+        return serverSDK.api.experimental.device.file.ticket({ path: file }, { signal }).then(
           (ticket) => {
             expires = ticket.expires === undefined ? undefined : ticket.expires - 60_000
 
@@ -378,7 +378,7 @@ export const { use: useFile, provider: FileProvider, context: FileContext } = cr
 
         if (!target) return Promise.resolve(false)
 
-        return serverSDK.api.experimental.machine.file.list({ path: target.directory }).then(
+        return serverSDK.api.experimental.device.file.list({ path: target.directory }).then(
           (entries) => entries.some((entry) => entry.type === "file" && machineFileMatches(entry.path, target)),
           () => false,
         )

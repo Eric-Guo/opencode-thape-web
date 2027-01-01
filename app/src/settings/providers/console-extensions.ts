@@ -1,5 +1,5 @@
 import type { ConfigEntry, SkillInfo } from "@opencode/client/promise"
-import type { ServerConfig } from "@opencode/schema/mcp"
+import type { ConfigMCP } from "@opencode/schema/config/mcp"
 import { Option, Result, Schema } from "effect"
 import { Base64Url } from "effect/encoding"
 
@@ -76,8 +76,8 @@ export function consoleSkillLink(
   return `${workspace.server}/${encodeURIComponent(workspace.workspace)}/extensions?kind=skills&search=${encodeURIComponent(slug)}`
 }
 
-function gateway(config: ServerConfig) {
-  if (config.type !== "remote" || config.oauth !== false || !URL.canParse(config.url)) return
+function gateway(config: typeof ConfigMCP.Entry.Type) {
+  if (!("type" in config) || config.type !== "remote" || config.oauth !== false || !URL.canParse(config.url)) return
 
   const url = new URL(config.url)
 
